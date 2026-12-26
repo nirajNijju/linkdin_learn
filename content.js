@@ -1,7 +1,7 @@
 // content.js
 // Runs on linkedin.com only. Extracts feed posts, sends them to Gemini via the
 // background service worker, hides noise, transforms high-value posts into
-// study cards, and injects AI micro-lessons every 10 processed posts.
+// study cards, and injects AI micro-lessons (see LESSON_EVERY_N_POSTS).
 
 // Tier 1: standard LinkedIn feed post markers (classic markup).
 const POST_SELECTORS_PRIMARY = [
@@ -65,7 +65,7 @@ let mode = "full"; // "full" = summarize + inject lessons | "lite" = filter-only
 let paused = false;
 const RESULT_CACHE_KEY = "aiLearnCache"; // per-post Gemini verdict, enables instant re-apply
 const processedRegistry = new Set();
-let deepDiveShown = false; // session gate: 35 posts -> full-screen deep-dive page
+let deepDiveShown = false; // session gate: DEEP_DIVE_AFTER_POSTS posts -> full-screen deep-dive page
 let deepDiveHistory = []; // titles + intersection signatures of past deep-dives (non-duplication engine)
 
 // ---------------------------------------------------------------------------
@@ -619,7 +619,7 @@ function applyVerdict(item, verdict) {
   if (mode === "full") {
     transformPostUI(postElement, item.textElement, verdict, rawText);
 
-    // FR-3: 20% Rule -> 1 injected micro-lesson for every 10 processed posts
+    // FR-3: inject a micro-lesson when a kept post is every LESSON_EVERY_N_POSTS-th processed post
     // (uses the post index captured at detection time).
     if (item.postIndex % LESSON_EVERY_N_POSTS === 0) {
       injectAILesson(postElement);
@@ -987,7 +987,7 @@ function queryGemini(prompt, opts) {
 }
 
 // ---------------------------------------------------------------------------
-// Deep-Dive takeover: after 35 processed posts (any mode) the feed is covered
+// Deep-Dive takeover: after DEEP_DIVE_AFTER_POSTS processed posts (any mode) the feed is covered
 // by a full-screen 5-minute executive micro-read generated with the
 // randomization & non-duplication engine below.
 // ---------------------------------------------------------------------------
@@ -1385,7 +1385,7 @@ function showDeepDiveBadge() {
 
 function resumeFeedAfterDeepDive() {
   deepDiveShown = false;
-  postsProcessed = 0; // next 35-post cycle starts now
+  postsProcessed = 0; // next DEEP_DIVE_AFTER_POSTS cycle starts now
   if (deepDiveRoot) deepDiveRoot.style.display = "none";
   if (deepDiveBadge) deepDiveBadge.style.display = "none";
   console.info("[AI Learning Booster] Feed resumed — next deep-dive after " + DEEP_DIVE_AFTER_POSTS + " posts.");
