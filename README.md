@@ -106,6 +106,10 @@ titles remembered in `chrome.storage.local`). Structure: Title & Core Thesis →
 The Real-World Case (~275w) → First-Principles Breakdown (~275w) → Rhetoric &
 Communication Tactical Takeaway (~150w) → Mental Model & Actionable Rule.
 
+Each deep-dive randomly uses one of two prompts (about 50/50): **business operations**
+(the matrix above) or **Indian governance / UPSC interview prep**, where Gemini picks the
+topic mix itself.
+
 - **🔄 New lesson** — generate another deep-dive (1 API call)
 - **✅ Done** — close the page; a floating badge keeps processing paused
 - **▶ Resume feed** — start the next 15-post cycle

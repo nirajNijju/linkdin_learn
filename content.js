@@ -1232,7 +1232,7 @@ function randomDeepDivePrompt({
   governanceHistory = [],
   execHistory = [],
   builders = [
-    // { fn: buildDeepDivePrompt, history: governanceHistory },
+    { fn: buildDeepDivePrompt, history: governanceHistory },
     { fn: buildExecutiveDeepDivePrompt, history: execHistory },
   ],
 } = {}) {
