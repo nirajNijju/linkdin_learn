@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { width: 320px; font-family: -apple-system, system-ui, sans-serif; padding: 16px; margin: 0; }
+    h3 { margin: 0 0 4px 0; color: #0a66c2; font-size: 16px; }
+    .hint { color: #666; font-size: 11px; margin: 0 0 12px 0; }
+    label { font-size: 12px; font-weight: 600; color: #333; display: block; margin-top: 10px; }
+    .key-row { position: relative; display: flex; align-items: center; }
+    .key-row input { width: 100%; padding: 8px 36px 8px 8px; margin: 6px 0; box-sizing: border-box; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; }
+    .key-row input:focus { outline: none; border-color: #0a66c2; }
+    #toggleKey {
+      position: absolute; right: 6px; background: none; border: none; cursor: pointer;
+      font-size: 14px; padding: 4px; color: #555;
+    }
+    input[type="text"]#topicPreference { width: 100%; padding: 8px; margin: 6px 0; box-sizing: border-box; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; }
+    button.primary {
+      width: 100%; padding: 10px; background-color: #0a66c2; color: white;
+      border: none; border-radius: 4px; cursor: pointer; font-weight: 600; margin-top: 12px;
+    }
+    button.primary:hover { background-color: #004182; }
+    button.primary#testBtn:hover { background-color: #333; }
+    .status { font-size: 12px; margin-top: 8px; display: none; }
+    .status.ok { color: green; display: block; }
+    .status.err { color: #b00020; display: block; }
+    .stats {
+      margin-top: 14px; padding-top: 10px; border-top: 1px solid #e5e5e5;
+      display: flex; justify-content: space-between; font-size: 11px; color: #555;
+    }
+    .stats .num { display: block; font-size: 15px; font-weight: 700; color: #0a66c2; text-align: center; }
+    .mode-row { display: flex; gap: 6px; margin-top: 6px; }
+    .mode-btn {
+      flex: 1; padding: 8px 6px; border: 1px solid #bbb; background: #fff; color: #333;
+      border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600;
+    }
+    .mode-btn.active { background: #0a66c2; color: #fff; border-color: #0a66c2; }
+  </style>
+</head>
+<body>
+  <h3>Learning Booster Settings</h3>
+  <p class="hint">Your key is stored locally in chrome.storage.local and never leaves your browser except for Gemini calls.</p>
+
+  <label for="apiKey">Gemini API Key</label>
+  <div class="key-row">
+    <input type="password" id="apiKey" placeholder="AIzaSy..." autocomplete="off" spellcheck="false">
+    <button type="button" id="toggleKey" title="Show / hide key" aria-label="Toggle key visibility">👁️</button>
+  </div>
+
+  <label for="topicPreference">Topic Preference (optional)</label>
+  <input type="text" id="topicPreference" placeholder="e.g. supply chain, pricing strategy">
+
+  <button class="primary" id="saveBtn">Save Configuration</button>
+  <button class="primary" id="testBtn" style="background:#555;margin-top:6px;">Test Connection</button>
+
+  <label>Mode</label>
+  <div class="mode-row">
+    <button type="button" id="modeFull" class="mode-btn active">✨ Full<br>summarize + lessons</button>
+    <button type="button" id="modeLite" class="mode-btn">🧹 Lite<br>filter only</button>
+  </div>
+  <p class="hint" style="margin-top:6px;" id="modeHint">Lite hides low-value posts only — kept posts stay exactly as posted.</p>
+
+  <button class="primary" id="pauseBtn" style="background:#b06000;margin-top:10px;">⏸ Pause filtering</button>
+  <div id="status" class="status"></div>
+
+  <div id="engineStatus" style="margin-top:12px;padding:8px;border-radius:4px;font-size:11px;background:#f3f6f8;color:#333;">⏳ Waiting for engine heartbeat…</div>
+
+  <div class="stats">
+    <div><span class="num" id="statProcessed">0</span>Processed</div>
+    <div><span class="num" id="statKept">0</span>Kept</div>
+    <div><span class="num" id="statSkipped">0</span>Skipped</div>
+    <div><span class="num" id="statLessons">0</span>Lessons</div>
+  </div>
+
+  <div id="tokenUsage" style="margin-top:6px;font-size:10px;color:#777;text-align:center;">Tokens today: —</div>
+
+  <div id="errorBox" style="display:none;margin-top:10px;padding:8px;background:#fdecea;border:1px solid #f5c6cb;border-radius:4px;font-size:11px;color:#b00020;word-break:break-word;"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
