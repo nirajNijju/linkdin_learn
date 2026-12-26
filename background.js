@@ -7,6 +7,11 @@
 // posts per prompt, hard-capped at 3 calls/min), this worker retries once on
 // rate limits (429/503) with backoff, and records token usage per day.
 
+importScripts("key-store.js");
+
+// Move a key saved by an older version as soon as the worker starts.
+migrateLegacyKey().catch((err) => console.warn("[AI Learning Booster] Key migration failed:", err));
+
 const GEMINI_MODEL = "gemini-3.1-flash-lite"; // "Gemini 3.1 Flash Lite"
 const GEMINI_ENDPOINT =
   "https://generativelanguage.googleapis.com/v1beta/models/" +
@@ -44,7 +49,7 @@ async function queryGemini(prompt, opts) {
     );
   }
 
-  const { geminiApiKey } = await chrome.storage.local.get("geminiApiKey");
+  const geminiApiKey = await loadGeminiKey();
   if (!geminiApiKey) {
     throw new Error("No Gemini API key configured. Open the extension popup and save your key.");
   }
@@ -58,9 +63,9 @@ async function queryGemini(prompt, opts) {
   if (opts.responseSchema) generationConfig.responseSchema = opts.responseSchema;
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const response = await fetch(GEMINI_ENDPOINT + "?key=" + encodeURIComponent(geminiApiKey), {
+    const response = await fetch(GEMINI_ENDPOINT, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: promptText }] }],
         generationConfig: generationConfig

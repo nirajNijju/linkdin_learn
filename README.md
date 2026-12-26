@@ -45,16 +45,24 @@ API directly with your own key.
 
 1. Click the extension's icon in the Chrome toolbar (popup opens)
 2. Paste your key into the **"Gemini API Key"** field
-   - Click the 👁️ icon to show/hide the key while pasting
+   - Click the 👁️ icon to check it: only the first and last 3 characters are shown (`AIz***xyz`)
+   - Later, leave this field empty to keep the saved key
 3. (Optional) Add a **Topic Preference** (e.g. `supply chain, pricing strategy`) —
    this steers which subjects the AI micro-lessons focus on
 4. Click **"Save Configuration"**
 5. You'll see: *"Saved! Changes apply to LinkedIn without a reload."*
 6. (Optional) Click **"Test Connection"** to check that the key works with Gemini
 
-**Where is the key stored?** Only in `chrome.storage.local` inside your own browser.
-It is used exclusively to call the Gemini API from the extension's background worker.
-It never touches any other server.
+**Where is the key stored?** Only in the extension's own IndexedDB inside your browser.
+The script that runs on LinkedIn pages cannot read it. The background worker sends it
+only to the Gemini API, in the `x-goog-api-key` header (never in the URL).
+
+**Keep your key safe**
+- The key is saved as **plain text** in your Chrome profile, so anyone with access to your
+  computer account could read it. Don't use the extension on a shared computer.
+- Create a separate key just for this extension, limited to the Gemini API.
+- If billing is on, set a quota or budget alert in Google Cloud Console.
+- If the key may have leaked, delete it in Google AI Studio and create a new one.
 
 ## 5. Use It
 
@@ -140,7 +148,7 @@ topic mix itself.
 
 - Remove: `chrome://extensions` → **Remove** on the extension card
 - The API key and stats are deleted automatically with it (they live only in
-  `chrome.storage.local`, which Chrome clears on removal)
+  the extension's own browser storage, which Chrome clears on removal)
 
 ---
 
@@ -151,6 +159,7 @@ topic mix itself.
 | `manifest.json` | MV3 manifest (permissions, LinkedIn-only content script) |
 | `content.js` | Feed scanning, filtering, post transformation, lesson injection |
 | `background.js` | Service worker — all Gemini API calls (CORS-safe) |
+| `key-store.js` | Saves, loads and masks the Gemini API key |
 | `popup.html` / `popup.js` | Settings popup: API key, topic preference, mode/pause, stats |
 | `LICENSE` | MIT license text |
 

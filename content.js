@@ -83,7 +83,7 @@ function isExtensionAlive() {
 }
 
 try {
-  chrome.storage.local.get(["geminiApiKey", "topicPreference", "aiStats", "mode", "paused", "verdictCache", "lessonLibrary", "deepDiveHistory"], (result) => {
+  chrome.storage.local.get(["hasGeminiKey", "topicPreference", "aiStats", "mode", "paused", "verdictCache", "lessonLibrary", "deepDiveHistory"], (result) => {
     topicPreference = result.topicPreference || "";
     mode = result.mode === "lite" ? "lite" : "full";
     paused = result.paused === true;
@@ -99,7 +99,7 @@ try {
     if (Array.isArray(result.deepDiveHistory)) {
       deepDiveHistory = result.deepDiveHistory;
     }
-    if (result.geminiApiKey) {
+    if (result.hasGeminiKey) {
       startEngine();
     } else {
       console.info("[AI Learning Booster] Set your Gemini API key in the extension popup to enable filtering.");
@@ -125,8 +125,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
     applyModeAndPause();
     console.info("[AI Learning Booster] " + (paused ? "Paused — feed restored to original." : "Resumed."));
   }
-  if (changes.geminiApiKey) {
-    if (changes.geminiApiKey.newValue) startEngine();
+  if (changes.hasGeminiKey) {
+    if (changes.hasGeminiKey.newValue) startEngine();
   }
 });
 

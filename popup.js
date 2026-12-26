@@ -1,5 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const apiKeyInput = document.getElementById("apiKey");
+  const keyPreview = document.getElementById("keyPreview");
   const topicInput = document.getElementById("topicPreference");
   const toggleKeyBtn = document.getElementById("toggleKey");
   const saveBtn = document.getElementById("saveBtn");
@@ -9,6 +10,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const pauseBtn = document.getElementById("pauseBtn");
   let currentMode = "full";
   let isPaused = false;
+  let savedKey = ""; // never written into the page; only its masked form is shown
+  let previewVisible = false;
+
+  function renderKeyUI() {
+    const key = apiKeyInput.value.trim() || savedKey;
+    apiKeyInput.placeholder = savedKey ? "Saved — paste a new key to replace" : "AIzaSy...";
+    keyPreview.style.display = previewVisible ? "block" : "none";
+    keyPreview.textContent = key ? maskKey(key) : "No key saved";
+    toggleKeyBtn.textContent = previewVisible ? "🙈" : "👁️";
+  }
+
+  loadGeminiKey()
+    .then((key) => {
+      savedKey = key;
+      renderKeyUI();
+    })
+    .catch((err) => showStatus("Could not read the saved key: " + err, false));
 
   function renderModeUI() {
     modeFullBtn.classList.toggle("active", currentMode === "full");
@@ -19,8 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const status = document.getElementById("status");
 
   // Load existing configuration + stats.
-  chrome.storage.local.get(["geminiApiKey", "topicPreference", "aiStats", "aiLastError", "aiEngineStatus", "mode", "paused", "tokenUsage"], (result) => {
-    if (result.geminiApiKey) apiKeyInput.value = result.geminiApiKey;
+  chrome.storage.local.get(["topicPreference", "aiStats", "aiLastError", "aiEngineStatus", "mode", "paused", "tokenUsage"], (result) => {
     if (result.topicPreference) topicInput.value = result.topicPreference;
     currentMode = result.mode === "lite" ? "lite" : "full";
     isPaused = result.paused === true;
@@ -69,16 +86,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // FR-4: toggle password visibility filter.
+  // FR-4: toggle the masked preview (first + last 3 characters only).
   toggleKeyBtn.addEventListener("click", () => {
-    const isHidden = apiKeyInput.type === "password";
-    apiKeyInput.type = isHidden ? "text" : "password";
-    toggleKeyBtn.textContent = isHidden ? "🙈" : "👁️";
-    apiKeyInput.focus();
+    previewVisible = !previewVisible;
+    renderKeyUI();
   });
+  apiKeyInput.addEventListener("input", renderKeyUI);
 
-  saveBtn.addEventListener("click", () => {
-    const key = apiKeyInput.value.trim();
+  saveBtn.addEventListener("click", async () => {
+    const newKey = apiKeyInput.value.trim();
+    const key = newKey || savedKey; // empty field keeps the saved key
     const topic = topicInput.value.trim();
 
     if (!key) {
@@ -91,13 +108,16 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    chrome.storage.local.set({ geminiApiKey: key, topicPreference: topic }, () => {
-      if (chrome.runtime.lastError) {
-        showStatus("Save failed: " + chrome.runtime.lastError.message, false);
-      } else {
-        showStatus("Saved! Changes apply to LinkedIn without a reload.", true);
-      }
-    });
+    try {
+      await chrome.storage.local.set({ topicPreference: topic });
+      if (newKey) await saveGeminiKey(newKey);
+      savedKey = key;
+      apiKeyInput.value = "";
+      renderKeyUI();
+      showStatus("Saved! Changes apply to LinkedIn without a reload.", true);
+    } catch (err) {
+      showStatus("Save failed: " + (err && err.message ? err.message : err), false);
+    }
   });
 
   // Mode + Pause: saved instantly (not gated behind Save Configuration).
