@@ -1,11 +1,19 @@
 # LinkedIn AI Learning Booster — Setup Guide
 
-A 100% client-side Chrome extension (Manifest V3) that turns your LinkedIn feed into a
+A Chrome extension (Manifest V3) that turns your LinkedIn feed into a
 high-signal learning feed: hides low-value posts, summarizes high-value ones into
-"Core Business Takeaways" with clickable study tags, and injects an ⚡ AI Micro-Lesson
-every 10 processed posts.
+"Core Business Takeaways" with clickable study tags, injects ⚡ AI Micro-Lessons, and
+opens a full-screen 🎓 Deep-Dive lesson after every 15 processed posts.
 
-No backend, no database. Everything runs in your browser.
+No backend, no database. The extension runs in your browser and calls the Google Gemini
+API directly with your own key.
+
+> **Privacy:** the text of feed posts (cleaned, max 1,200 characters each) is sent to
+> Google Gemini to be judged. Your key, settings and stats stay in your browser's local
+> storage; the key is sent only to Google with each Gemini call.
+
+> **Unofficial:** not affiliated with or endorsed by LinkedIn or Google. LinkedIn's terms
+> restrict extensions that modify its pages, so use it at your own risk.
 
 ---
 
@@ -16,12 +24,14 @@ No backend, no database. Everything runs in your browser.
 
 ## 2. Install the extension (Load Unpacked)
 
-1. Open Chrome and go to `chrome://extensions`
-2. Toggle **Developer mode** ON (top-right corner)
-3. Click **"Load unpacked"** (top-left)
-4. Select this folder (`linkdin_learn`) — the one containing `manifest.json`
-5. The extension appears in the list as **"LinkedIn AI Learning Booster"**
-6. (Optional) Click the puzzle-piece icon in the toolbar → pin the extension for easy access
+1. Get the code: `git clone https://github.com/nirajNijju/linkdin_learn.git`
+   (or **Code → Download ZIP** on GitHub, then unzip)
+2. Open Chrome and go to `chrome://extensions`
+3. Toggle **Developer mode** ON (top-right corner)
+4. Click **"Load unpacked"** (top-left)
+5. Select this folder (`linkdin_learn`) — the one containing `manifest.json`
+6. The extension appears in the list as **"LinkedIn AI Learning Booster"**
+7. (Optional) Click the puzzle-piece icon in the toolbar → pin the extension for easy access
 
 ## 3. Get a Gemini API Key
 
@@ -40,6 +50,7 @@ No backend, no database. Everything runs in your browser.
    this steers which subjects the AI micro-lessons focus on
 4. Click **"Save Configuration"**
 5. You'll see: *"Saved! Changes apply to LinkedIn without a reload."*
+6. (Optional) Click **"Test Connection"** to check that the key works with Gemini
 
 **Where is the key stored?** Only in `chrome.storage.local` inside your own browser.
 It is used exclusively to call the Gemini API from the extension's background worker.
@@ -53,7 +64,9 @@ It never touches any other server.
    - **Keep + transform** high-value posts into a ✨ CORE BUSINESS TAKEAWAY card
    - Show 2–3 **📚 Study tags** under each kept post —
      clicking one opens a Google search like `<keyword> framework business skill`
-   - Inject an **⚡ AI Micro-Lesson** box (dashed blue border) after every 10 processed posts
+   - Inject an **⚡ AI Micro-Lesson** box (dashed blue border) after every
+     6th processed post, if that post was kept (Full mode only)
+   - Open a **🎓 Deep-Dive** page after 15 processed posts (see below)
 3. The popup shows live stats: **Processed / Kept / Skipped / Lessons**
 
 ### Text filter (regex, zero AI cost)
@@ -73,31 +86,31 @@ in `content.js`):
 |---|---|---|
 | Text diet | `AI_CHAR_LIMIT = 1200` | URLs / HTML tags / hashtags / emoji stripped, post text hard-capped before sending |
 | Batched evaluation | `EVAL_BATCH_SIZE = 12`, `EVAL_CHAR_BUDGET = 12000` | up to 12 posts per Gemini call |
-| Hard rate limit | `MAX_GEMINI_CALLS_PER_MINUTE = 3` | never more than 3 calls/min (typically ~1); queue waits for the next allowed slot |
+| Post-evaluation rate limit | `MAX_GEMINI_CALLS_PER_MINUTE = 3` | never more than 3 post-evaluation calls/min (typically ~1); queue waits for the next allowed slot. Lesson, deep-dive and retry calls are extra |
 | Verdict cache | `VERDICT_CACHE_MAX = 300` | post content-hash → verdict, persisted in `chrome.storage.local`; re-rendered/scrolled-back posts cost 0 calls |
 | Mode-aware prompts | — | Lite mode returns decisions only (no summaries) → minimal output tokens |
 | Output caps | `maxOutputTokens` + `responseSchema` + `temperature: 0` | no rambles, no malformed-JSON retries |
-| Lesson library | `FRESH_LESSONS_PER_CALL = 5`, `LESSON_LIBRARY_MAX = 25` | 5 lessons per generation call, reused (with spaced repetition) before generating more; cadence = 1 lesson / 15 posts |
+| Lesson library | `FRESH_LESSONS_PER_CALL = 5`, `LESSON_LIBRARY_MAX = 25` | 5 lessons per generation call, reused (with spaced repetition) before generating more; cadence set by `LESSON_EVERY_N_POSTS = 6` |
 | Retry | 429/503 → 1 retry after 5s | in `background.js` |
 | Observability | popup: **Tokens today** | daily call/token counters from Gemini's `usageMetadata` |
 
-With default settings the extension typically makes **1 Gemini call per minute
-or fewer**, covering up to 12 posts each.
+With default settings the extension typically makes about **1 post-evaluation call
+per minute**, covering up to 12 posts each.
 
-### 🎓 Deep-Dive takeover (35-post gate, every mode)
-After **35 processed posts** in a session, feed processing stops completely and
+### 🎓 Deep-Dive takeover (15-post gate, every mode)
+After **15 processed posts** in a session, feed processing stops completely and
 LinkedIn is covered by a full-screen dark "learning page" with a **5-minute
-executive micro-read (~750–900 words)** generated by a randomization &
-non-duplication engine (Domain × Anchor-source matrix, no clichés, past titles
-remembered in `chrome.storage.local`). Structure: Title & Core Thesis →
-The Real-World Case (~250w) → First-Principles Breakdown (~250w) → Rhetoric &
-Communication Tactical Takeaway (~150w) → Mental Model & Actionable Rule (~100w).
+executive micro-read (750–900 words)** generated by a randomization &
+non-duplication engine (Domain × Dilemma × Anchor × Arena × Company-size matrix, no clichés, past
+titles remembered in `chrome.storage.local`). Structure: Title & Core Thesis →
+The Real-World Case (~275w) → First-Principles Breakdown (~275w) → Rhetoric &
+Communication Tactical Takeaway (~150w) → Mental Model & Actionable Rule.
 
 - **🔄 New lesson** — generate another deep-dive (1 API call)
 - **✅ Done** — close the page; a floating badge keeps processing paused
-- **▶ Resume feed** — start the next 35-post cycle
+- **▶ Resume feed** — start the next 15-post cycle
 - If the API fails, a hardcoded fallback lesson is shown (see `FALLBACK_DEEP_DIVE`)
-- Gate constant: `DEEP_DIVE_AFTER_POSTS = 35` in `content.js`
+- Gate constant: `DEEP_DIVE_AFTER_POSTS = 15` in `content.js`
 
 ## 5b. Modes & Pause (popup controls, apply live — no reload)
 
@@ -135,3 +148,8 @@ Communication Tactical Takeaway (~150w) → Mental Model & Actionable Rule (~100
 | `content.js` | Feed scanning, filtering, post transformation, lesson injection |
 | `background.js` | Service worker — all Gemini API calls (CORS-safe) |
 | `popup.html` / `popup.js` | Settings popup: API key, topic preference, mode/pause, stats |
+| `LICENSE` | MIT license text |
+
+## License
+
+[MIT](LICENSE) © 2026 Niraj Kumar
